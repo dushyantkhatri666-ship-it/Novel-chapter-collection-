@@ -212,6 +212,14 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReadChapterList"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="TOC से एक Chapter चुनें" />
+
         <!-- WebView + Manual Google Translate Fallback + TXT Export -->
         <LinearLayout
             android:layout_width="match_parent"
