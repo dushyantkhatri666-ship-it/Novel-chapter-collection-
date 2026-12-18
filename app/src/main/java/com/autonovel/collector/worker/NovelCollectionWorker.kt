@@ -157,6 +157,17 @@ class NovelCollectionWorker(
                     delay(450L)
                 }
 
+                is TranslationResult.NoApiKeyFallbackRequired -> {
+                    dao.updateJob(
+                        latestJob.copy(
+                            currentChapter = current,
+                            status = JobStatus.PAUSED,
+                            lastMessage = transResult.message
+                        )
+                    )
+                    return Result.success()
+                }
+
                 is TranslationResult.Error -> {
                     dao.updateJob(
                         latestJob.copy(
