@@ -29,6 +29,9 @@ interface NovelDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertChapterIfNotExists(chapter: CollectedChapterEntity): Long
 
+    @Query("UPDATE collected_chapters SET hindiTranslation = :hindiTranslation, translationSource = :translationSource WHERE jobId = :jobId AND chapterNumber = :chapterNumber")
+    suspend fun updateChapterTranslation(jobId: String, chapterNumber: Int, hindiTranslation: String, translationSource: String): Int
+
     @Query("SELECT EXISTS(SELECT 1 FROM collected_chapters WHERE jobId = :jobId AND chapterNumber = :chapterNumber)")
     suspend fun chapterExists(jobId: String, chapterNumber: Int): Boolean
 
