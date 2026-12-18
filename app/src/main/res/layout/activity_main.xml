@@ -41,6 +41,19 @@
             android:layout_marginTop="4dp"
             android:textSize="12sp" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGuidedUse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="शुरू करें — मुझे रास्ता दिखाएँ" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="पहले लिंक डालें। फिर ऊपर वाला बटन दबाकर बताए गए अगले कदम करें।"
+            android:textSize="12sp" />
+
         <!-- Novel URL & Range Inputs -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
