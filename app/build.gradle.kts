@@ -72,4 +72,8 @@ dependencies {
 
     // Network (OkHttp & JSON)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // On-device English to Hindi translation (no API key)
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 }
