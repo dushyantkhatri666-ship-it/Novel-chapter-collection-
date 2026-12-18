@@ -209,12 +209,9 @@ class MainActivity : AppCompatActivity() {
                 val pageText = unescapeJsString(rawResult ?: "")
                 if (pageText.isBlank()) {
                     Toast.makeText(this, "WebView में अभी कोई टेक्स्ट नहीं मिला।", Toast.LENGTH_SHORT).show()
-                } else if (viewModel.hasApiKey()) {
-                    // With a configured Cloud Translation key, translate and save automatically.
-                    viewModel.extractAndSaveCurrentWebViewContent(currentCh, pageText)
                 } else {
-                    // Without an API key, require actual Hindi text instead of silently saving English.
-                    showManualTranslationDialog(currentCh, pageText)
+                    // Translate and save automatically on-device; no API key or manual paste required.
+                    viewModel.extractAndSaveCurrentWebViewContent(currentCh, pageText)
                 }
             }
         }
