@@ -165,10 +165,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _statusBanner.value = "अनुमति Checkboxtick करें।"
                 return@launch
             }
-            if (!settings.hasApiKey()) {
-                _statusBanner.value = "Google Cloud Translation API Key डालें या Google Translate Web का उपयोग करें।"
-                return@launch
-            }
             dao.updateJob(
                 current.copy(
                     status = JobStatus.RUNNING,
@@ -176,7 +172,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             NovelCollectionWorker.enqueueJob(getApplication(), jobId)
-            _statusBanner.value = "Chapter ${current.currentChapter} से Collection Resume हो गया।"
+            _statusBanner.value = if (settings.hasApiKey()) {
+                "Chapter ${current.currentChapter} से Collection और Hindi Translation Resume हो गया।"
+            } else {
+                "Chapter ${current.currentChapter} से Collection Resume हो गया। API Key नहीं है, इसलिए मूल टेक्स्ट सेव होगा।"
+            }
         }
     }
 
