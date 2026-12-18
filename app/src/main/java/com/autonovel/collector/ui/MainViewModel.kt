@@ -71,11 +71,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveApiKey(apiKey: String) {
         settings.saveApiKey(apiKey)
-        _statusBanner.value = if (apiKey.isNotBlank()) {
-            "Google Cloud Translation API Key सुरक्षित रूप से सेव हो गई।"
-        } else {
-            "API Key हटा दी गई। बिना API Key के Google Translate वेब विकल्प उपलब्ध रहेगा।"
-        }
+        _statusBanner.value = "अब हिंदी अनुवाद के लिए API Key की जरूरत नहीं है; ऐप में Offline Translator उपलब्ध है।"
     }
 
     fun setAuthConfirmed(confirmed: Boolean) {
@@ -130,11 +126,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             dao.upsertJob(jobEntity)
             NovelCollectionWorker.enqueueJob(getApplication(), jobId)
-            _statusBanner.value = if (settings.hasApiKey()) {
-                "Auto Collection शुरू हो गया (Chapter $resumeChapter से $safeEnd)।"
-            } else {
-                "Job सेव हो गया। स्वचालित अनुवाद के लिए Cloud Translation API Key जोड़ें; API के बिना केवल मूल English टेक्स्ट सेव होगा।"
-            }
+            _statusBanner.value = "Auto Collection शुरू हो गया (Chapter $resumeChapter से $safeEnd)। हिंदी अनुवाद ML Kit से होगा; पहली बार मॉडल डाउनलोड होगा।"
         }
     }
 
@@ -172,11 +164,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             NovelCollectionWorker.enqueueJob(getApplication(), jobId)
-            _statusBanner.value = if (settings.hasApiKey()) {
-                "Chapter ${current.currentChapter} से Collection और Hindi Translation Resume हो गया।"
-            } else {
-                "Chapter ${current.currentChapter} से Collection Resume हो गया। API Key नहीं है, इसलिए मूल टेक्स्ट सेव होगा।"
-            }
+            _statusBanner.value = "Chapter ${current.currentChapter} से Collection और Hindi Translation Resume हो गया।"
         }
     }
 
@@ -210,22 +198,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            val apiKey = settings.getApiKey()
-            val (hindiText, sourceLabel) = if (apiKey.isNotBlank()) {
-                when (val res = translationService.translateEnglishToHindi(extracted.chapterText, apiKey)) {
-                    is TranslationResult.Success -> res.translatedText to res.sourceLabel
-                    is TranslationResult.Error -> {
-                        _statusBanner.value = res.message
-                        return@launch
-                    }
-                    is TranslationResult.NoApiKeyFallbackRequired -> {
-                        _statusBanner.value = res.message
-                        return@launch
-                    }
+            _statusBanner.value = "Chapter $chapterNumber का हिंदी अनुवाद हो रहा है... (पहली बार भाषा मॉडल डाउनलोड हो सकता है)"
+            val (hindiText, sourceLabel) = when (
+                val res = translationService.translateEnglishToHindi(extracted.chapterText)
+            ) {
+                is TranslationResult.Success -> res.translatedText to res.sourceLabel
+                is TranslationResult.Error -> {
+                    _statusBanner.value = res.message
+                    return@launch
                 }
-            } else {
-                // If no API key, save raw English text marked for manual Google Translate Web fallback
-                extracted.chapterText to "Original English — not translated"
+                is TranslationResult.NoApiKeyFallbackRequired -> {
+                    _statusBanner.value = res.message
+                    return@launch
+                }
             }
 
             val entity = CollectedChapterEntity(
