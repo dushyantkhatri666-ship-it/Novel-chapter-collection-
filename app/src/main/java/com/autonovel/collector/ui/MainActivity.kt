@@ -110,18 +110,24 @@ class MainActivity : AppCompatActivity() {
             binding.webView.evaluateJavascript(
                 "(function() { return document.body ? document.body.innerText : ''; })();"
             ) { rawResult ->
-                val unquoted = unescapeJsString(rawResult ?: "")
-                if (unquoted.isBlank()) {
+                val pageText = unescapeJsString(rawResult ?: "")
+                if (pageText.isBlank()) {
                     Toast.makeText(this, "WebView में अभी कोई टेक्स्ट नहीं मिला।", Toast.LENGTH_SHORT).show()
+                } else if (viewModel.hasApiKey()) {
+                    viewModel.extractAndSaveCurrentWebViewContent(currentCh, pageText)
                 } else {
-                    viewModel.extractAndSaveCurrentWebViewContent(currentCh, unquoted)
+                    showManualTranslationDialog(currentCh, pageText)
                 }
             }
         }
 
         binding.btnGoogleTranslateWeb.setOnClickListener {
-            val sample = "Chapter ${viewModel.activeJob.value?.currentChapter ?: 1} translation helper"
-            HindiTranslationService.openGoogleTranslateWeb(this, sample)
+            binding.webView.evaluateJavascript(
+                "(function() { return document.body ? document.body.innerText : ''; })();"
+            ) { rawResult ->
+                val pageText = unescapeJsString(rawResult ?: "")
+                HindiTranslationService.openGoogleTranslateWeb(this, pageText)
+            }
         }
 
         binding.btnExportTxt.setOnClickListener {
@@ -189,6 +195,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun showManualTranslationDialog(chapterNumber: Int, sourceText: String) {
+        val input = EditText(this).apply {
+            hint = "यहाँ Google Translate से मिला हिंदी अनुवाद पेस्ट करें"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine(false)
+            minLines = 5
+            maxLines = 12
+            gravity = android.view.Gravity.TOP
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Chapter $chapterNumber — हिंदी अनुवाद")
+            .setMessage("Google Translate Web में अनुवाद करें, फिर हिंदी टेक्स्ट यहाँ पेस्ट करके सेव करें।")
+            .setView(input)
+            .setPositiveButton("हिंदी अनुवाद सेव करें") { _, _ ->
+                viewModel.saveManualHindiTranslation(chapterNumber, sourceText, input.text?.toString().orEmpty())
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
     }
 
     private fun showApiKeyDialog() {
