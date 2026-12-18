@@ -349,12 +349,16 @@ class MainActivity : AppCompatActivity() {
     /** Extract visible text from the open chapter page; no hidden endpoints or access-control bypass. */
     private fun chapterExtractionScript(): String = """
         (function() {
-          const selectors = ['[class*="chapter-content"]','[id*="chapter-content"]',
+          const selectors = [
+            '[class*="chapter-content"]','[id*="chapter-content"]',
             '[class*="chapter_content"]','[id*="chapter_content"]',
             '[class*="reading-content"]','[class*="read-content"]',
             '[class*="reader-content"]','[class*="chapter-body"]',
-            '[class*="chapter_text"]','article','main'];
-          const ignored = 'script,style,noscript,nav,header,footer,aside,[class*="advert"],[id*="advert"],[class*="banner"],[class*="toolbar"],[class*="navigation"],[class*="comment"]';
+            '[class*="chapter_text"]','[class*="chapter"]',
+            '[id*="content"]','[class*="content"]',
+            '[class*="reader"]','[class*="novel"]','article','main'
+          ];
+          const ignored = 'script,style,noscript,nav,header,footer,aside,button,form,svg,[class*="advert"],[id*="advert"],[class*="banner"],[class*="toolbar"],[class*="navigation"],[class*="comment"]';
           const clean = el => {
             if (!el) return '';
             const clone = el.cloneNode(true);
@@ -369,9 +373,9 @@ class MainActivity : AppCompatActivity() {
               const candidate = clean(el);
               if (candidate.length > best.length) best = candidate;
             }
-            if (best.length > 250) break;
           }
-          if (best.length < 120) best = clean(document.body);
+          const bodyText = clean(document.body);
+          if (best.length < 120 || bodyText.length > best.length * 1.8) best = bodyText;
           return best;
         })();
     """.trimIndent()
