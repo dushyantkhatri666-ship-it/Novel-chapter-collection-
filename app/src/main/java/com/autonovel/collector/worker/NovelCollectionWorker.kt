@@ -46,16 +46,9 @@ class NovelCollectionWorker(
             return Result.success()
         }
 
+        // Keep collecting permitted chapters even when no translation key is configured.
+        // Source text is saved with an explicit untranslated status in that case.
         val apiKey = settings.getApiKey()
-        if (apiKey.isBlank()) {
-            dao.updateJob(
-                job.copy(
-                    status = JobStatus.PAUSED,
-                    lastMessage = "Google Cloud Translation API Key नहीं मिली। Settings में API Key डालें या Google Translate वेब विकल्प चुनें।"
-                )
-            )
-            return Result.success()
-        }
 
         setForegroundAsync(createForegroundInfo(job.novelTitle, job.currentChapter, job.endChapter))
 
@@ -89,11 +82,18 @@ class NovelCollectionWorker(
 
             // Duplicate prevention check before fetching/translating
             if (dao.chapterExists(jobId, current)) {
+                val skippedChapter = current
                 current++
+                val completedAll = current > latestJob.endChapter
                 dao.updateJob(
                     latestJob.copy(
-                        currentChapter = current.coerceAtMost(latestJob.endChapter),
-                        lastMessage = "Chapter ${current - 1} पहले से सेव है (Duplicate skipped)।"
+                        currentChapter = if (completedAll) latestJob.endChapter else current,
+                        status = if (completedAll) JobStatus.COMPLETED else JobStatus.RUNNING,
+                        lastMessage = if (completedAll) {
+                            "सभी Chapters पहले से सेव थे या पूरे हो चुके हैं। TXT एक्सपोर्ट करें।"
+                        } else {
+                            "Chapter $skippedChapter पहले से सेव है (Duplicate skipped)।"
+                        }
                     )
                 )
                 continue
@@ -120,7 +120,15 @@ class NovelCollectionWorker(
                 return Result.success()
             }
 
-            when (val transResult = translationService.translateEnglishToHindi(extracted.chapterText, apiKey)) {
+            val transResult = if (apiKey.isBlank()) {
+                TranslationResult.Success(
+                    translatedText = extracted.chapterText,
+                    sourceLabel = "Original text — not translated (Translation API Key not configured)"
+                )
+            } else {
+                translationService.translateEnglishToHindi(extracted.chapterText, apiKey)
+            }
+            when (transResult) {
                 is TranslationResult.Success -> {
                     val entity = CollectedChapterEntity(
                         jobId = jobId,
@@ -147,17 +155,6 @@ class NovelCollectionWorker(
                     )
                     current = nextChapter
                     delay(450L)
-                }
-
-                is TranslationResult.NoApiKeyFallbackRequired -> {
-                    dao.updateJob(
-                        latestJob.copy(
-                            currentChapter = current,
-                            status = JobStatus.PAUSED,
-                            lastMessage = transResult.message
-                        )
-                    )
-                    return Result.success()
                 }
 
                 is TranslationResult.Error -> {
