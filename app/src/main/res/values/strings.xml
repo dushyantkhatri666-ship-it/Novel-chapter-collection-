@@ -24,10 +24,10 @@
 
     <string name="status_idle">Idle / तैयार — Start All Chapters दबाएं।</string>
     <string name="api_key_configured">Cloud Translation API Key: Configured (Encrypted)</string>
-    <string name="api_key_missing_fallback">Cloud Translation API Key: Not Set — Manual Google Translate Web उपलब्ध</string>
+    <string name="api_key_missing_fallback">Offline Hindi Translator: उपलब्ध — API Key की जरूरत नहीं</string>
 
     <string name="title_api_key_dialog">Google Cloud Translation API Settings</string>
-    <string name="msg_api_key_dialog">अपनी Google Cloud Translation API Key दर्ज करें। बिना Key के आप Google Translate वेबसाइट विकल्प खोल सकते हैं।</string>
+    <string name="msg_api_key_dialog">अब ऐप Offline ML Kit से हिंदी अनुवाद करता है। API Key की जरूरत नहीं है।</string>
     <string name="action_save">Save / सेव करें</string>
     <string name="action_cancel">Cancel / रद्द करें</string>
     <string name="action_google_translate_web">Open Google Translate Web</string>
