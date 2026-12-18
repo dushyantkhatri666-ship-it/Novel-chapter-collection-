@@ -61,8 +61,25 @@ class MainActivity : AppCompatActivity() {
     private fun setupWebView() {
         binding.webView.settings.javaScriptEnabled = true
         binding.webView.settings.domStorageEnabled = true
-        binding.webView.webViewClient = WebViewClient()
-        binding.webView.webChromeClient = WebChromeClient()
+        binding.webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                binding.tvStatusBanner.text = "वेबसाइट लोड हो रही है..."
+            }
+            override fun onPageFinished(view: WebView?, url: String?) {
+                binding.tvStatusBanner.text = "पेज लोड हो गया। Chapter खोलने के बाद Save Chapter दबाएँ।"
+            }
+            override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
+                if (request?.isForMainFrame == true) {
+                    binding.tvStatusBanner.text = "पेज लोड नहीं हुआ: ${error?.description ?: "नेटवर्क त्रुटि"}"
+                }
+            }
+        }
+        binding.webView.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                if (newProgress < 100) binding.tvStatusBanner.text = "वेबसाइट लोड हो रही है: $newProgress%"
+                else binding.tvStatusBanner.text = "पेज लोड हो गया। Chapter खोलने के बाद Save Chapter दबाएँ।"
+            }
+        }
 
         val initialUrl = binding.etNovelUrl.text?.toString()?.trim().orEmpty()
         if (initialUrl.isNotEmpty()) {
@@ -108,7 +125,7 @@ class MainActivity : AppCompatActivity() {
                 ?: 1
 
             binding.webView.evaluateJavascript(
-                "(function() { return document.body ? document.body.innerText : ''; })();"
+                chapterExtractionScript()
             ) { rawResult ->
                 val pageText = unescapeJsString(rawResult ?: "")
                 if (pageText.isBlank()) {
@@ -123,7 +140,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnGoogleTranslateWeb.setOnClickListener {
             binding.webView.evaluateJavascript(
-                "(function() { return document.body ? document.body.innerText : ''; })();"
+                chapterExtractionScript()
             ) { rawResult ->
                 val pageText = unescapeJsString(rawResult ?: "")
                 HindiTranslationService.openGoogleTranslateWeb(this, pageText)
@@ -248,6 +265,37 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.api_key_missing_fallback)
         }
     }
+
+
+    /** Extract visible text from the open chapter page; no hidden endpoints or access-control bypass. */
+    private fun chapterExtractionScript(): String = """
+        (function() {
+          const selectors = ['[class*="chapter-content"]','[id*="chapter-content"]',
+            '[class*="chapter_content"]','[id*="chapter_content"]',
+            '[class*="reading-content"]','[class*="read-content"]',
+            '[class*="reader-content"]','[class*="chapter-body"]',
+            '[class*="chapter_text"]','article','main'];
+          const ignored = 'script,style,noscript,nav,header,footer,aside,[class*="advert"],[id*="advert"],[class*="banner"],[class*="toolbar"],[class*="navigation"],[class*="comment"]';
+          const clean = el => {
+            if (!el) return '';
+            const clone = el.cloneNode(true);
+            clone.querySelectorAll(ignored).forEach(node => node.remove());
+            return (clone.innerText || clone.textContent || '').replace(/\\u00a0/g,' ')
+              .replace(/[ \\t]+/g,' ').replace(/\\n[ \\t]+/g,'\\n')
+              .replace(/\\n{3,}/g,'\\n\\n').trim();
+          };
+          let best = '';
+          for (const selector of selectors) {
+            for (const el of document.querySelectorAll(selector)) {
+              const candidate = clean(el);
+              if (candidate.length > best.length) best = candidate;
+            }
+            if (best.length > 250) break;
+          }
+          if (best.length < 120) best = clean(document.body);
+          return best;
+        })();
+    """.trimIndent()
 
     private fun unescapeJsString(raw: String): String {
         if (raw == "null" || raw.isBlank()) return ""
