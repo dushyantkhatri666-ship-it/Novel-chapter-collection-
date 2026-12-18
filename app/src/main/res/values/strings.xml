@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Auto Novel Collector</string>
+    <string name="app_header">Auto Novel Collector (हिंदी अनुवादक)</string>
+
+    <string name="btn_api_settings">API Key / Settings</string>
+    <string name="btn_load_url">Load URL / पेज खोलें</string>
+    <string name="btn_start_all_chapters">Start All Chapters / सभी Chapters शुरू करें</string>
+    <string name="btn_pause">Pause / रोकें</string>
+    <string name="btn_resume">Resume / फिर शुरू करें</string>
+    <string name="btn_extract_webview">Save WebView Chapter / पेज सेव करें</string>
+    <string name="btn_google_translate_web">Google Translate Web (Manual Fallback)</string>
+    <string name="btn_export_txt">Export All to TXT / TXT फाइल सेव करें</string>
+
+    <string name="hint_novel_title">Novel Title / नोवेल का नाम</string>
+    <string name="hint_novel_url">Novel URL / नोवेल का लिंक</string>
+    <string name="hint_start_chapter">Start Chapter / शुरू Chapter</string>
+    <string name="hint_end_chapter">End Chapter / अंतिम Chapter</string>
+    <string name="hint_api_key">Google Cloud Translation API Key</string>
+
+    <string name="label_auth_confirm">मैं पुष्टि करता/करती हूँ कि यह सामग्री मेरी अपनी, Public Domain या स्पष्ट अनुमति प्राप्त है (Paywall/DRM bypass नहीं)।</string>
+    <string name="label_current_chapter">Current Chapter: %1$d / %2$d</string>
+    <string name="label_saved_chapters">Saved Chapters (Duplicate-Free): %1$d</string>
+
+    <string name="status_idle">Idle / तैयार — Start All Chapters दबाएं।</string>
+    <string name="api_key_configured">Cloud Translation API Key: Configured (Encrypted)</string>
+    <string name="api_key_missing_fallback">Cloud Translation API Key: Not Set — Manual Google Translate Web उपलब्ध</string>
+
+    <string name="title_api_key_dialog">Google Cloud Translation API Settings</string>
+    <string name="msg_api_key_dialog">अपनी Google Cloud Translation API Key दर्ज करें। बिना Key के आप Google Translate वेबसाइट विकल्प खोल सकते हैं।</string>
+    <string name="action_save">Save / सेव करें</string>
+    <string name="action_cancel">Cancel / रद्द करें</string>
+    <string name="action_google_translate_web">Open Google Translate Web</string>
+</resources>

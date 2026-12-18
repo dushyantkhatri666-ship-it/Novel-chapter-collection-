@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AutoNovelCollector" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#1A56DB</item>
+        <item name="colorSecondary">#0E7490</item>
+    </style>
+</resources>
