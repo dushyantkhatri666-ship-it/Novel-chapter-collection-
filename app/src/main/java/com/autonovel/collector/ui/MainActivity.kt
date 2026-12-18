@@ -25,6 +25,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
+    // 0 = load novel URL, 1 = choose a chapter from TOC, 2 = save the open chapter
+    private var guidedStep = 0
 
     private val createTxtFileLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
@@ -105,6 +107,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        binding.btnGuidedUse.setOnClickListener {
+            when (guidedStep) {
+                0 -> {
+                    val url = binding.etNovelUrl.text?.toString()?.trim().orEmpty()
+                    if (!url.startsWith("https://")) {
+                        Toast.makeText(this, "पहले Novel URL में https:// वाला लिंक डालें।", Toast.LENGTH_LONG).show()
+                    } else {
+                        binding.webView.loadUrl(url)
+                        guidedStep = 1
+                        binding.btnGuidedUse.text = "2. TOC से Chapter चुनें"
+                        binding.tvStatusBanner.text = "वेबसाइट पूरी खुलने दें। फिर ऊपर वाला बटन दोबारा दबाएँ।"
+                    }
+                }
+                1 -> {
+                    binding.btnReadChapterList.performClick()
+                }
+                else -> {
+                    binding.btnSaveWebViewChapter.performClick()
+                    guidedStep = 1
+                    binding.btnGuidedUse.text = "2. अगला Chapter चुनें"
+                }
+            }
+        }
         binding.btnSettingsApiKey.setOnClickListener {
             showApiKeyDialog()
         }
@@ -157,7 +182,9 @@ class MainActivity : AppCompatActivity() {
                                 if (chapterNo != null) binding.etStartChapter.setText(chapterNo.toString())
                                 if (chapterUrl.startsWith("https://")) {
                                     binding.webView.loadUrl(chapterUrl)
-                                    binding.tvStatusBanner.text = "चुना गया: " + labels[which] + " — लोड होने पर Save Chapter दबाएँ।"
+                                    guidedStep = 2
+                                    binding.btnGuidedUse.text = "3. खुला Chapter सेव करें"
+                                    binding.tvStatusBanner.text = "चुना गया: " + labels[which] + " — Chapter पूरा खुलने दें, फिर ऊपर वाला बटन दबाएँ।"
                                 } else {
                                     Toast.makeText(this, "यह HTTPS लिंक नहीं है।", Toast.LENGTH_SHORT).show()
                                 }
