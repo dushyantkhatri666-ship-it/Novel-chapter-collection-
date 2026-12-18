@@ -46,9 +46,17 @@ class NovelCollectionWorker(
             return Result.success()
         }
 
-        // Keep collecting permitted chapters even when no translation key is configured.
-        // Source text is saved with an explicit untranslated status in that case.
+        // Never label untranslated source text as a Hindi translation.
         val apiKey = settings.getApiKey()
+        if (apiKey.isBlank()) {
+            dao.updateJob(
+                job.copy(
+                    status = JobStatus.PAUSED,
+                    lastMessage = "हिंदी अनुवाद शुरू नहीं हुआ: Settings में Google Cloud Translation API Key जोड़ें। API Key के बिना English टेक्स्ट को हिंदी बताकर सेव नहीं किया जाएगा।"
+                )
+            )
+            return Result.success()
+        }
 
         setForegroundAsync(createForegroundInfo(job.novelTitle, job.currentChapter, job.endChapter))
 
@@ -120,14 +128,7 @@ class NovelCollectionWorker(
                 return Result.success()
             }
 
-            val transResult = if (apiKey.isBlank()) {
-                TranslationResult.Success(
-                    translatedText = extracted.chapterText,
-                    sourceLabel = "Original text — not translated (Translation API Key not configured)"
-                )
-            } else {
-                translationService.translateEnglishToHindi(extracted.chapterText, apiKey)
-            }
+            val transResult = translationService.translateEnglishToHindi(extracted.chapterText, apiKey)
             when (transResult) {
                 is TranslationResult.Success -> {
                     val entity = CollectedChapterEntity(
