@@ -252,6 +252,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveManualHindiTranslation(
+        chapterNumber: Int,
+        rawHtmlOrText: String,
+        hindiTranslation: String
+    ) {
+        val jobId = _activeJobId.value
+        viewModelScope.launch {
+            val job = dao.getJobById(jobId)
+            if (job == null || !job.authorizationConfirmed) {
+                _statusBanner.value = "पहले अधिकृत Novel Job शुरू करें।"
+                return@launch
+            }
+            if (hindiTranslation.isBlank()) {
+                _statusBanner.value = "हिंदी अनुवाद खाली है।"
+                return@launch
+            }
+            if (dao.chapterExists(jobId, chapterNumber)) {
+                _statusBanner.value = "Chapter $chapterNumber पहले से सेव है।"
+                return@launch
+            }
+            val extracted = navigationHelper.parseChapterPayload(rawHtmlOrText, chapterNumber)
+            if (extracted == null || extracted.chapterText.isBlank()) {
+                _statusBanner.value = "पेज से Chapter $chapterNumber का मूल टेक्स्ट नहीं मिला।"
+                return@launch
+            }
+            val inserted = dao.insertChapterIfNotExists(
+                CollectedChapterEntity(
+                    jobId = jobId,
+                    chapterNumber = chapterNumber,
+                    chapterTitle = extracted.chapterTitle,
+                    originalText = extracted.chapterText,
+                    hindiTranslation = hindiTranslation.trim(),
+                    translationSource = "Manual Hindi translation (Google Translate Web)"
+                )
+            )
+            if (inserted != -1L) {
+                val nextChapter = (chapterNumber + 1).coerceAtMost(job.endChapter)
+                dao.updateJob(job.copy(currentChapter = nextChapter, lastMessage = "Chapter $chapterNumber हिंदी अनुवाद सहित सेव हो गया।"))
+                _statusBanner.value = "Chapter $chapterNumber का हिंदी अनुवाद सेव हो गया।"
+            } else {
+                _statusBanner.value = "Chapter $chapterNumber पहले से सेव है।"
+            }
+        }
+    }
+
     fun exportToTxt(uri: Uri) {
         val jobId = _activeJobId.value
         viewModelScope.launch {
