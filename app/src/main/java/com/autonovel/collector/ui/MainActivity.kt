@@ -119,6 +119,41 @@ class MainActivity : AppCompatActivity() {
             viewModel.resumeCollection()
         }
 
+        binding.btnReadChapterList.setOnClickListener {
+            binding.webView.evaluateJavascript(chapterLinksExtractionScript()) { rawResult ->
+                val json = unescapeJsString(rawResult ?: "")
+                try {
+                    val links = org.json.JSONArray(json)
+                    if (links.length() == 0) {
+                        Toast.makeText(this, "इस पेज पर Chapter लिंक नहीं मिले। पहले TOC पेज खोलें।", Toast.LENGTH_LONG).show()
+                    } else {
+                        val labels = Array(links.length()) { index ->
+                            links.getJSONObject(index).optString("title").ifBlank { "Chapter " + (index + 1) }
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("एक Chapter चुनें")
+                            .setItems(labels) { _, which ->
+                                val item = links.getJSONObject(which)
+                                val chapterUrl = item.optString("url")
+                                val chapterNo = Regex("(?i)(?:chapter|ch\\.?)[^0-9]{0,8}(\\d+)").find(labels[which])
+                                    ?.groupValues?.get(1)?.toIntOrNull()
+                                if (chapterNo != null) binding.etStartChapter.setText(chapterNo.toString())
+                                if (chapterUrl.startsWith("https://")) {
+                                    binding.webView.loadUrl(chapterUrl)
+                                    binding.tvStatusBanner.text = "चुना गया: " + labels[which] + " — लोड होने पर Save Chapter दबाएँ।"
+                                } else {
+                                    Toast.makeText(this, "यह HTTPS लिंक नहीं है।", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .setNegativeButton(getString(R.string.action_cancel), null)
+                            .show()
+                    }
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Chapter सूची पढ़ने में समस्या हुई।", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
         binding.btnSaveWebViewChapter.setOnClickListener {
             val currentCh = viewModel.activeJob.value?.currentChapter
                 ?: binding.etStartChapter.text?.toString()?.toIntOrNull()
@@ -266,6 +301,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    /** Lists only chapter links already visible in the current page's TOC. */
+    private fun chapterLinksExtractionScript(): String = """
+        (function() {
+          const current = new URL(location.href);
+          const seen = new Set();
+          const results = [];
+          const visible = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+          for (const a of document.querySelectorAll('a[href]')) {
+            if (!visible(a)) continue;
+            const title = (a.innerText || a.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!title || !/(chapter|chap\.?|第\s*\d+|บทที่)/i.test(title)) continue;
+            let url;
+            try { url = new URL(a.getAttribute('href'), current.href); } catch (_) { continue; }
+            if (url.protocol !== 'https:' || url.origin !== current.origin || seen.has(url.href)) continue;
+            if (url.href === current.href) continue;
+            seen.add(url.href);
+            results.push({title: title.slice(0, 180), url: url.href});
+            if (results.length >= 250) break;
+          }
+          return JSON.stringify(results);
+        })();
+    """.trimIndent()
 
     /** Extract visible text from the open chapter page; no hidden endpoints or access-control bypass. */
     private fun chapterExtractionScript(): String = """
