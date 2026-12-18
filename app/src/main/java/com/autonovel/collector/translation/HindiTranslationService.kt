@@ -3,13 +3,13 @@ package com.autonovel.collector.translation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import okhttp3.FormBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
 sealed class TranslationResult {
     data class Success(val translatedText: String, val sourceLabel: String) : TranslationResult()
@@ -17,56 +17,36 @@ sealed class TranslationResult {
     data class Error(val message: String) : TranslationResult()
 }
 
-class HindiTranslationService(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(25, TimeUnit.SECONDS)
-        .readTimeout(35, TimeUnit.SECONDS)
-        .build()
-) {
-    suspend fun translateEnglishToHindi(text: String, apiKey: String): TranslationResult =
+/** Offline-capable English to Hindi translation. The model downloads on first use. */
+class HindiTranslationService {
+    suspend fun translateEnglishToHindi(text: String, apiKey: String = ""): TranslationResult =
         withContext(Dispatchers.IO) {
-            val cleanKey = apiKey.trim()
-            if (cleanKey.isEmpty()) {
-                return@withContext TranslationResult.NoApiKeyFallbackRequired(
-                    "Google Cloud Translation API Key सेट नहीं है। Settings में API Key डालें।"
-                )
-            }
             if (text.isBlank()) {
                 return@withContext TranslationResult.Error("अनुवाद के लिए Chapter Text खाली है।")
             }
 
+            val translator = Translation.getClient(
+                TranslatorOptions.Builder()
+                    .setSourceLanguage(TranslateLanguage.ENGLISH)
+                    .setTargetLanguage(TranslateLanguage.HINDI)
+                    .build()
+            )
             try {
+                translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
                 val translatedParts = ArrayList<String>()
                 for (chunk in chunkText(text, maxChars = 3500)) {
-                    val formBody = FormBody.Builder()
-                        .add("q", chunk)
-                        .add("source", "en")
-                        .add("target", "hi")
-                        .add("format", "text")
-                        .build()
-                    val url = "https://translation.googleapis.com/language/translate/v2?key=${Uri.encode(cleanKey)}"
-                    val request = Request.Builder().url(url).post(formBody).build()
-                    client.newCall(request).execute().use { response ->
-                        val responseBody = response.body?.string().orEmpty()
-                        if (!response.isSuccessful) {
-                            val message = parseApiError(responseBody) ?: "HTTP ${response.code}"
-                            return@withContext TranslationResult.Error("Translation API त्रुटि: $message")
-                        }
-                        val translations = JSONObject(responseBody)
-                            .getJSONObject("data")
-                            .getJSONArray("translations")
-                        if (translations.length() == 0) {
-                            return@withContext TranslationResult.Error("Translation API से कोई अनुवाद प्राप्त नहीं हुआ।")
-                        }
-                        translatedParts.add(unescapeHtmlEntities(translations.getJSONObject(0).optString("translatedText")))
-                    }
+                    translatedParts.add(translator.translate(chunk).await())
                 }
                 TranslationResult.Success(
                     translatedText = translatedParts.joinToString("\n\n"),
-                    sourceLabel = "Google Cloud Translation API (en -> hi)"
+                    sourceLabel = "Google ML Kit On-device Translation (English to Hindi)"
                 )
             } catch (error: Exception) {
-                TranslationResult.Error("अनुवाद विफल रहा: ${error.localizedMessage ?: error.javaClass.simpleName}")
+                TranslationResult.Error(
+                    "हिंदी अनुवाद विफल: ${error.localizedMessage ?: error.javaClass.simpleName}. पहली बार भाषा मॉडल डाउनलोड करने के लिए इंटरनेट चालू रखें।"
+                )
+            } finally {
+                translator.close()
             }
         }
 
@@ -90,20 +70,6 @@ class HindiTranslationService(
         }
         return result
     }
-
-    private fun parseApiError(jsonBody: String): String? = try {
-        JSONObject(jsonBody).optJSONObject("error")?.optString("message")
-    } catch (_: Exception) {
-        null
-    }
-
-    private fun unescapeHtmlEntities(value: String): String = value
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
 
     companion object {
         fun openGoogleTranslateWeb(context: Context, sampleText: String = "") {
