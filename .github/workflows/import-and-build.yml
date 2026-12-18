@@ -63,6 +63,8 @@ jobs:
           echo "Using SDK manager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify source revision
+        run: git log -1 --oneline
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload debug APK
