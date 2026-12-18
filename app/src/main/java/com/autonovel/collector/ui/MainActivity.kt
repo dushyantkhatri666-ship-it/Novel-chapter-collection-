@@ -61,12 +61,29 @@ class MainActivity : AppCompatActivity() {
     private fun setupWebView() {
         binding.webView.settings.javaScriptEnabled = true
         binding.webView.settings.domStorageEnabled = true
+        binding.webView.settings.databaseEnabled = true
+        binding.webView.settings.loadsImagesAutomatically = true
+        binding.webView.settings.javaScriptCanOpenWindowsAutomatically = true
+        binding.webView.settings.setSupportMultipleWindows(false)
+        binding.webView.settings.useWideViewPort = true
+        binding.webView.settings.loadWithOverviewMode = true
+        binding.webView.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        binding.webView.isFocusable = true
+        binding.webView.isFocusableInTouchMode = true
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, true)
         binding.webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 binding.tvStatusBanner.text = "वेबसाइट लोड हो रही है..."
             }
             override fun onPageFinished(view: WebView?, url: String?) {
-                binding.tvStatusBanner.text = "पेज लोड हो गया। Chapter खोलने के बाद Save Chapter दबाएँ।"
+                binding.tvStatusBanner.text = "पेज खुल गया; वेबसाइट का चैप्टर कंटेंट तैयार होने की प्रतीक्षा करें..."
+                // Many reading sites render chapter text after the initial page-finished callback.
+                view?.postDelayed({
+                    if (!isFinishing && !isDestroyed) {
+                        binding.tvStatusBanner.text = "पेज तैयार है: ${url ?: "वेबसाइट"} — अब Chapter टेक्स्ट निकाल सकते हैं।"
+                    }
+                }, 1800)
             }
             override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
                 if (request?.isForMainFrame == true) {
@@ -311,16 +328,18 @@ class MainActivity : AppCompatActivity() {
           const seen = new Set();
           const results = [];
           const visible = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+          const chapterHref = /chapter|chap[-_/]?\d|\/\d{1,6}(?:[/?#]|$)/i;
           for (const a of document.querySelectorAll('a[href]')) {
             if (!visible(a)) continue;
             const title = (a.innerText || a.textContent || '').replace(/\s+/g, ' ').trim();
-            if (!title || !/(chapter|chap\.?|第\s*\d+|บทที่)/i.test(title)) continue;
             let url;
             try { url = new URL(a.getAttribute('href'), current.href); } catch (_) { continue; }
-            if (url.protocol !== 'https:' || url.origin !== current.origin || seen.has(url.href)) continue;
-            if (url.href === current.href) continue;
+            if (url.protocol !== 'https:' || url.origin !== current.origin || seen.has(url.href) || url.href === current.href) continue;
+            if (!title && !chapterHref.test(url.pathname + url.search)) continue;
+            if (!/(chapter|chap\.?|第\s*\d+|บทที่|^\s*\d{1,6}\s*$)/i.test(title) &&
+                !chapterHref.test(url.pathname + url.search)) continue;
             seen.add(url.href);
-            results.push({title: title.slice(0, 180), url: url.href});
+            results.push({title: (title || ('Chapter ' + (results.length + 1))).slice(0, 180), url: url.href});
             if (results.length >= 250) break;
           }
           return JSON.stringify(results);
