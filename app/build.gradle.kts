@@ -68,7 +68,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:$workVersion")
 
     // Security Crypto for API Key storage
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("androidx.security:security-crypto:1.0.0")
 
     // Network (OkHttp & JSON)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
