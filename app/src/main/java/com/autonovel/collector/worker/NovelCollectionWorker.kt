@@ -46,17 +46,8 @@ class NovelCollectionWorker(
             return Result.success()
         }
 
-        // Never label untranslated source text as a Hindi translation.
-        val apiKey = settings.getApiKey()
-        if (apiKey.isBlank()) {
-            dao.updateJob(
-                job.copy(
-                    status = JobStatus.PAUSED,
-                    lastMessage = "हिंदी अनुवाद शुरू नहीं हुआ: Settings में Google Cloud Translation API Key जोड़ें। API Key के बिना English टेक्स्ट को हिंदी बताकर सेव नहीं किया जाएगा।"
-                )
-            )
-            return Result.success()
-        }
+        // ML Kit downloads the Hindi language model on first use; no API key is required.
+        val apiKey = ""
 
         setForegroundAsync(createForegroundInfo(job.novelTitle, job.currentChapter, job.endChapter))
 
