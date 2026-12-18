@@ -21,6 +21,7 @@ jobs:
           test -d /tmp/anc/AutoNovelCollector
           cp -a /tmp/anc/AutoNovelCollector/. .
           rm -rf AutoNovelCollector
+          rm -f .github/workflows/android-build.yml
           rm -f 'AutoNovelCollector_Fixed_StaticAudit(1).zip'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
