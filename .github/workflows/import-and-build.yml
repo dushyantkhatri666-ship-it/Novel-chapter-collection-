@@ -1,4 +1,5 @@
 name: Build Auto Novel Collector Android APK
+# Rebuild after latest collector and resume fixes.
 on:
   push:
     paths:
