@@ -126,6 +126,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 lastMessage = "Chapter $resumeChapter से लगातार प्रोसेसिंग शुरू की जा रही है..."
             )
             dao.upsertJob(jobEntity)
+            if (!chapterUrls.isNullOrEmpty()) {
+                val saved = org.json.JSONArray().apply { chapterUrls.forEach { put(it) } }.toString()
+                getApplication<Application>().getSharedPreferences("toc_links", 0).edit().putString(jobId, saved).apply()
+            }
             NovelCollectionWorker.enqueueJob(getApplication(), jobId, chapterUrls)
             _statusBanner.value = "Auto Collection शुरू हो गया (Chapter $resumeChapter से $safeEnd)। हिंदी अनुवाद ML Kit से होगा; पहली बार मॉडल डाउनलोड होगा।"
         }
@@ -164,7 +168,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     lastMessage = "Chapter ${current.currentChapter} से Resume किया जा रहा है..."
                 )
             )
-            NovelCollectionWorker.enqueueJob(getApplication(), jobId)
+            val savedLinks = getApplication<Application>().getSharedPreferences("toc_links", 0).getString(jobId, null)
+            val links = savedLinks?.let { raw -> runCatching { val arr=org.json.JSONArray(raw); Array(arr.length()) { i -> arr.getString(i) } }.getOrNull() }
+            NovelCollectionWorker.enqueueJob(getApplication(), jobId, links)
             _statusBanner.value = "Chapter ${current.currentChapter} से Collection और Hindi Translation Resume हो गया।"
         }
     }
