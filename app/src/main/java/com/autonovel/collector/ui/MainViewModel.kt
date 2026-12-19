@@ -198,41 +198,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            _statusBanner.value = "Chapter $chapterNumber का हिंदी अनुवाद हो रहा है... (पहली बार भाषा मॉडल डाउनलोड हो सकता है)"
-            val (hindiText, sourceLabel) = when (
-                val res = translationService.translateEnglishToHindi(extracted.chapterText)
-            ) {
-                is TranslationResult.Success -> res.translatedText to res.sourceLabel
-                is TranslationResult.Error -> {
-                    _statusBanner.value = res.message
-                    return@launch
-                }
-                is TranslationResult.NoApiKeyFallbackRequired -> {
-                    _statusBanner.value = res.message
-                    return@launch
-                }
-            }
-
-            val entity = CollectedChapterEntity(
-                jobId = jobId,
-                chapterNumber = chapterNumber,
-                chapterTitle = extracted.chapterTitle,
-                originalText = extracted.chapterText,
-                hindiTranslation = hindiText,
-                translationSource = sourceLabel
+            val insertedId = dao.insertChapterIfNotExists(
+                CollectedChapterEntity(jobId=jobId, chapterNumber=chapterNumber, chapterTitle=extracted.chapterTitle,
+                    originalText=extracted.chapterText, hindiTranslation="", translationSource="मूल पाठ सुरक्षित; हिंदी अनुवाद बाकी")
             )
-            val insertedId = dao.insertChapterIfNotExists(entity)
-            if (insertedId != -1L) {
-                val nextCh = (chapterNumber + 1).coerceAtMost(job.endChapter)
-                dao.updateJob(
-                    job.copy(
-                        currentChapter = nextCh,
-                        lastMessage = "WebView से Chapter $chapterNumber सेव हो गया।"
-                    )
-                )
-                _statusBanner.value = "Chapter $chapterNumber (${extracted.chapterTitle}) सुरक्षित रूप से सेव हो गया।"
-            } else {
-                _statusBanner.value = "Chapter $chapterNumber पहले से मौजूद है।"
+            if (insertedId == -1L) { _statusBanner.value = "Chapter $chapterNumber पहले से मौजूद है।"; return@launch }
+            dao.updateJob(job.copy(lastMessage="Chapter $chapterNumber का मूल पाठ सुरक्षित; अनुवाद जारी है।"))
+            _statusBanner.value = "Chapter $chapterNumber का मूल पाठ सुरक्षित है। हिंदी अनुवाद हो रहा है..."
+            when (val res = translationService.translateEnglishToHindi(extracted.chapterText)) {
+                is TranslationResult.Success -> {
+                    dao.updateChapterTranslation(jobId, chapterNumber, res.translatedText, res.sourceLabel)
+                    val nextCh = (chapterNumber + 1).coerceAtMost(job.endChapter)
+                    dao.updateJob(job.copy(currentChapter=nextCh, lastMessage="Chapter $chapterNumber हिंदी अनुवाद सहित सेव हो गया।"))
+                    _statusBanner.value = "Chapter $chapterNumber हिंदी अनुवाद सहित सुरक्षित हो गया।"
+                }
+                is TranslationResult.Error -> { _statusBanner.value = "मूल Chapter सुरक्षित है, अनुवाद विफल: " + res.message; dao.updateJob(job.copy(lastMessage=_statusBanner.value)) }
+                is TranslationResult.NoApiKeyFallbackRequired -> { _statusBanner.value = "मूल Chapter सुरक्षित है; अनुवाद बाकी: " + res.message; dao.updateJob(job.copy(lastMessage=_statusBanner.value)) }
+            }
             }
         }
     }
