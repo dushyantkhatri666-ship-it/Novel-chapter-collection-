@@ -144,13 +144,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnStartAll.setOnClickListener {
-            val title = binding.etNovelTitle.text?.toString().orEmpty()
-            val url = binding.etNovelUrl.text?.toString().orEmpty()
-            val startCh = binding.etStartChapter.text?.toString()?.toIntOrNull() ?: 1
-            val endCh = binding.etEndChapter.text?.toString()?.toIntOrNull() ?: 1
-            val authConfirmed = binding.cbAuthorization.isChecked
-
-            viewModel.startAllChapters(title, url, startCh, endCh, authConfirmed)
+            val url = binding.etNovelUrl.text?.toString()?.trim().orEmpty()
+            val count = binding.etEndChapter.text?.toString()?.toIntOrNull() ?: 0
+            if (!url.startsWith("https://") || count !in 1..500) {
+                Toast.makeText(this, "वेबसाइट का सही HTTPS लिंक और 1 से 500 तक चैप्टर संख्या डालें।", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            AlertDialog.Builder(this)
+                .setTitle("सामग्री की अनुमति")
+                .setMessage("क्या यह आपकी अपनी, Public Domain या स्पष्ट अनुमति प्राप्त सामग्री है?")
+                .setPositiveButton("हाँ, शुरू करें") { _, _ ->
+                    binding.cbAuthorization.isChecked = true
+                    viewModel.startAllChapters("", url, 1, count, true)
+                }
+                .setNegativeButton("रद्द करें", null)
+                .show()
         }
 
         binding.btnPause.setOnClickListener {
