@@ -127,7 +127,7 @@ class NovelCollectionWorker(
                     latestJob.copy(
                         currentChapter = current,
                         status = JobStatus.PAUSED,
-                        lastMessage = "Chapter $current के लिए अधिकृत/सार्वजनिक कंटेंट उपलब्ध नहीं मिला या साइट ने अनुमति/एक्सेस नहीं दी। (प्रगति Chapter $current पर सुरक्षित)"
+                        lastMessage = "Chapter $current पर साइट ने सत्यापन/सत्र माँगा या पेज उपलब्ध नहीं हुआ। WebView में इसी साइट पर सामान्य सत्यापन पूरा करें, फिर Resume दबाएँ। प्रगति Chapter $current पर सुरक्षित है।"
                     )
                 )
                 return Result.success()
