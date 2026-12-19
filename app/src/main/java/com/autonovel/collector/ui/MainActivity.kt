@@ -275,7 +275,7 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     viewModel.savedChapterCount.collect { count ->
                         binding.tvSavedCount.text = getString(R.string.label_saved_chapters, count)
-                        binding.btnExportTxt.isEnabled = count > 0
+                        binding.btnExportTxt.isEnabled = true
                     }
                 }
 
