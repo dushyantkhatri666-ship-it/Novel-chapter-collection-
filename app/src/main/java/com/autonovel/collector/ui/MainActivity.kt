@@ -203,17 +203,24 @@ class MainActivity : AppCompatActivity() {
                 ?: binding.etStartChapter.text?.toString()?.toIntOrNull()
                 ?: 1
 
-            binding.webView.evaluateJavascript(
-                chapterExtractionScript()
-            ) { rawResult ->
-                val pageText = unescapeJsString(rawResult ?: "")
-                if (pageText.isBlank()) {
-                    Toast.makeText(this, "WebView में अभी कोई टेक्स्ट नहीं मिला।", Toast.LENGTH_SHORT).show()
-                } else {
-                    // Translate and save automatically on-device; no API key or manual paste required.
-                    viewModel.extractAndSaveCurrentWebViewContent(currentCh, pageText)
+            // Reading sites often inject chapter paragraphs after the first page-load event.
+            // Retry extraction instead of saving an empty or visibly truncated page.
+            fun extractAfterRender(attempt: Int) {
+                binding.tvStatusBanner.text = "पूरा Chapter पढ़ा जा रहा है... कोशिश $attempt/4"
+                binding.webView.evaluateJavascript(chapterExtractionScript()) { rawResult ->
+                    val pageText = unescapeJsString(rawResult ?: "")
+                    if (pageText.length < 500 && attempt < 4) {
+                        binding.webView.postDelayed({ extractAfterRender(attempt + 1) }, 1200)
+                    } else if (pageText.length < 500) {
+                        binding.tvStatusBanner.text = "Chapter टेक्स्ट नहीं मिला (केवल ${pageText.length} अक्षर)। पेज अधूरा है या साइट ने कंटेंट नहीं दिखाया।"
+                        Toast.makeText(this, "पूरा Chapter नहीं मिला। पेज पूरी तरह खुलने दें; अधूरा Chapter सेव नहीं किया।", Toast.LENGTH_LONG).show()
+                    } else {
+                        binding.tvStatusBanner.text = "पूरा टेक्स्ट मिला: ${pageText.length} अक्षर। हिंदी अनुवाद और सेव शुरू..."
+                        viewModel.extractAndSaveCurrentWebViewContent(currentCh, pageText)
+                    }
                 }
             }
+            extractAfterRender(1)
         }
 
         binding.btnGoogleTranslateWeb.setOnClickListener {
@@ -346,13 +353,14 @@ class MainActivity : AppCompatActivity() {
 
 
     /** Lists only chapter links already visible in the current page's TOC. */
+    /** Reads chapter links from the visible TOC. Kotlin raw strings need single JS escapes. */
     private fun chapterLinksExtractionScript(): String = """
         (function() {
           const current = new URL(location.href);
           const seen = new Set();
           const results = [];
           const visible = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-          const chapterHref = /chapter|chap[-_/]?\d|\/\d{1,6}(?:[/?#]|$)/i;
+          const chapterHref = /chapter|chap[-_]?\d|\/\d{1,6}(?:[/?#]|$)/i;
           for (const a of document.querySelectorAll('a[href]')) {
             if (!visible(a)) continue;
             const title = (a.innerText || a.textContent || '').replace(/\s+/g, ' ').trim();
@@ -364,42 +372,67 @@ class MainActivity : AppCompatActivity() {
                 !chapterHref.test(url.pathname + url.search)) continue;
             seen.add(url.href);
             results.push({title: (title || ('Chapter ' + (results.length + 1))).slice(0, 180), url: url.href});
-            if (results.length >= 250) break;
+            if (results.length >= 1000) break;
           }
           return JSON.stringify(results);
         })();
     """.trimIndent()
 
-    /** Extract visible text from the open chapter page; no hidden endpoints or access-control bypass. */
+    /**
+     * Extracts rendered chapter text, not page source. Prefer a focused reader container
+     * with many paragraph nodes; avoid replacing a valid chapter with all site chrome.
+     */
     private fun chapterExtractionScript(): String = """
         (function() {
+          const ignored = 'script,style,noscript,nav,header,footer,aside,button,form,svg,iframe,[hidden],[aria-hidden="true"],[class*="advert"],[id*="advert"],[class*="banner"],[class*="toolbar"],[class*="navigation"],[class*="comment"],[class*="recommend"],[class*="related"]';
+          const normalize = value => (value || '')
+            .replace(/\u00a0/g, ' ')
+            .replace(/[ \t]+/g, ' ')
+            .replace(/ *\n */g, '\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+          const visible = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+          const textOf = el => {
+            if (!el) return '';
+            const clone = el.cloneNode(true);
+            clone.querySelectorAll(ignored).forEach(node => node.remove());
+            clone.querySelectorAll('br').forEach(node => node.replaceWith('\n'));
+            clone.querySelectorAll('p,div,section,h1,h2,h3').forEach(node => {
+              if (node.childElementCount === 0) node.append('\n');
+            });
+            return normalize(clone.innerText || clone.textContent || '');
+          };
           const selectors = [
             '[class*="chapter-content"]','[id*="chapter-content"]',
             '[class*="chapter_content"]','[id*="chapter_content"]',
             '[class*="reading-content"]','[class*="read-content"]',
             '[class*="reader-content"]','[class*="chapter-body"]',
-            '[class*="chapter_text"]','[class*="chapter"]',
-            '[id*="content"]','[class*="content"]',
-            '[class*="reader"]','[class*="novel"]','article','main'
+            '[class*="chapter_text"]','[id*="content"]',
+            'article','main','[class*="reader"]','[class*="chapter"]'
           ];
-          const ignored = 'script,style,noscript,nav,header,footer,aside,button,form,svg,[class*="advert"],[id*="advert"],[class*="banner"],[class*="toolbar"],[class*="navigation"],[class*="comment"]';
-          const clean = el => {
-            if (!el) return '';
-            const clone = el.cloneNode(true);
-            clone.querySelectorAll(ignored).forEach(node => node.remove());
-            return (clone.innerText || clone.textContent || '').replace(/\\u00a0/g,' ')
-              .replace(/[ \\t]+/g,' ').replace(/\\n[ \\t]+/g,'\\n')
-              .replace(/\\n{3,}/g,'\\n\\n').trim();
-          };
           let best = '';
+          let bestScore = 0;
+          let bestName = '';
           for (const selector of selectors) {
             for (const el of document.querySelectorAll(selector)) {
-              const candidate = clean(el);
-              if (candidate.length > best.length) best = candidate;
+              if (!visible(el)) continue;
+              const candidate = textOf(el);
+              if (candidate.length < 300) continue;
+              const paragraphs = el.querySelectorAll('p').length;
+              const score = candidate.length + Math.min(paragraphs, 100) * 80;
+              if (score > bestScore) {
+                best = candidate;
+                bestScore = score;
+                bestName = selector;
+              }
             }
           }
-          const bodyText = clean(document.body);
-          if (best.length < 120 || bodyText.length > best.length * 1.8) best = bodyText;
+          const body = textOf(document.body);
+          // Body fallback only when no substantial reader container was found.
+          if (best.length < 500 && body.length > best.length) {
+            best = body;
+            bestName = 'body-fallback';
+          }
           return best;
         })();
     """.trimIndent()
