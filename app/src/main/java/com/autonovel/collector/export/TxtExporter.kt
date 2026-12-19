@@ -39,7 +39,7 @@ object TxtExporter {
                         writer.appendLine("Translation Status: ${chapter.translationSource}")
                         writer.appendLine("------------------------------------------------------------")
                         writer.appendLine()
-                        writer.appendLine(chapter.hindiTranslation)
+                        writer.appendLine(chapter.hindiTranslation.ifBlank { "हिंदी अनुवाद उपलब्ध नहीं; मूल पाठ नीचे है।\n\n" + chapter.originalText })
                         writer.appendLine()
                         writer.appendLine()
                     }
