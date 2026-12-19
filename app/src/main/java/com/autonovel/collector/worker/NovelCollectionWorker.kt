@@ -158,7 +158,6 @@ class NovelCollectionWorker(
                     return Result.success()
                 }
             }
-            }
         }
 
         return Result.success()
