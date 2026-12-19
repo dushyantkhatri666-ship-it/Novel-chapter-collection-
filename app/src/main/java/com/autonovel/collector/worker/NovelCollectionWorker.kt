@@ -133,57 +133,31 @@ class NovelCollectionWorker(
                 return Result.success()
             }
 
-            val transResult = translationService.translateEnglishToHindi(extracted.chapterText, apiKey)
-            when (transResult) {
+            val inserted = dao.insertChapterIfNotExists(
+                CollectedChapterEntity(jobId=jobId, chapterNumber=current, chapterTitle=extracted.chapterTitle,
+                    originalText=extracted.chapterText, hindiTranslation="", translationSource="मूल पाठ सुरक्षित; हिंदी अनुवाद बाकी")
+            )
+            if (inserted == -1L) { current++; continue }
+            when (val transResult = translationService.translateEnglishToHindi(extracted.chapterText, apiKey)) {
                 is TranslationResult.Success -> {
-                    val entity = CollectedChapterEntity(
-                        jobId = jobId,
-                        chapterNumber = current,
-                        chapterTitle = extracted.chapterTitle,
-                        originalText = extracted.chapterText,
-                        hindiTranslation = transResult.translatedText,
-                        translationSource = transResult.sourceLabel
-                    )
-                    dao.insertChapterIfNotExists(entity)
-
+                    dao.updateChapterTranslation(jobId, current, transResult.translatedText, transResult.sourceLabel)
                     val nextChapter = current + 1
                     val completedAll = nextChapter > latestJob.endChapter
-                    dao.updateJob(
-                        latestJob.copy(
-                            currentChapter = if (completedAll) latestJob.endChapter else nextChapter,
-                            status = if (completedAll) JobStatus.COMPLETED else JobStatus.RUNNING,
-                            lastMessage = if (completedAll) {
-                                "सभी Chapters (${latestJob.startChapter}–${latestJob.endChapter}) पूरे हुए! अब TXT एक्सपोर्ट करें।"
-                            } else {
-                                "Chapter $current हिंदी में सेव हो गया। अगले Chapter $nextChapter पर बढ़ रहे हैं..."
-                            }
-                        )
-                    )
+                    dao.updateJob(latestJob.copy(currentChapter=if (completedAll) latestJob.endChapter else nextChapter,
+                        status=if (completedAll) JobStatus.COMPLETED else JobStatus.RUNNING,
+                        lastMessage=if (completedAll) "सभी Chapters पूरे हुए! अब TXT एक्सपोर्ट करें।" else "Chapter $current हिंदी में सेव हो गया। अगले Chapter $nextChapter पर बढ़ रहे हैं..."))
                     current = nextChapter
                     delay(450L)
                 }
-
                 is TranslationResult.NoApiKeyFallbackRequired -> {
-                    dao.updateJob(
-                        latestJob.copy(
-                            currentChapter = current,
-                            status = JobStatus.PAUSED,
-                            lastMessage = transResult.message
-                        )
-                    )
+                    dao.updateJob(latestJob.copy(currentChapter=current, status=JobStatus.PAUSED, lastMessage="Chapter $current का मूल पाठ सुरक्षित है; अनुवाद बाकी: " + transResult.message))
                     return Result.success()
                 }
-
                 is TranslationResult.Error -> {
-                    dao.updateJob(
-                        latestJob.copy(
-                            currentChapter = current,
-                            status = JobStatus.WAITING_NETWORK,
-                            lastMessage = "${transResult.message} (Chapter $current सुरक्षित)"
-                        )
-                    )
-                    return Result.retry()
+                    dao.updateJob(latestJob.copy(currentChapter=current, status=JobStatus.PAUSED, lastMessage="Chapter $current का मूल पाठ सुरक्षित है, अनुवाद विफल: " + transResult.message))
+                    return Result.success()
                 }
+            }
             }
         }
 
