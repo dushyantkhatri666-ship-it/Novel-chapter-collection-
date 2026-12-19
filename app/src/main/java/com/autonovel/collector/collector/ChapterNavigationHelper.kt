@@ -82,6 +82,21 @@ class ChapterNavigationHelper(
         return null
     }
 
+    fun fetchPermittedChapterUrl(url: String, chapterNumber: Int, sessionCookie: String? = null, refererUrl: String? = null): ExtractedChapter? {
+        if (!url.startsWith("https://")) return null
+        return try {
+            val builder = Request.Builder().url(url)
+                .header("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
+            if (!sessionCookie.isNullOrBlank()) builder.header("Cookie", sessionCookie)
+            if (!refererUrl.isNullOrBlank()) builder.header("Referer", refererUrl)
+            client.newCall(builder.build()).execute().use { response ->
+                if (!response.isSuccessful) null
+                else response.body?.string()?.let { parseChapterPayload(it, chapterNumber) }
+            }
+        } catch (_: Exception) { null }
+    }
+
     fun parseChapterPayload(rawPayload: String, chapterNumber: Int): ExtractedChapter? {
         val trimmed = rawPayload.trim()
         if (trimmed.startsWith("{")) {
