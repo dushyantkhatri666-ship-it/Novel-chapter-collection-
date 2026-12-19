@@ -116,12 +116,13 @@ class NovelCollectionWorker(
             } catch (_: Exception) {
                 null
             }
-            val extracted = navigationHelper.fetchPermittedChapter(
-                latestJob.sourceUrl,
-                current,
-                sessionCookie = webViewCookie,
-                refererUrl = latestJob.sourceUrl
-            )
+            val tocUrls = inputData.getStringArray(KEY_CHAPTER_URLS)
+            val tocUrl = tocUrls?.getOrNull(current - latestJob.startChapter)
+            val extracted = if (!tocUrl.isNullOrBlank()) {
+                navigationHelper.fetchPermittedChapterUrl(tocUrl, current, webViewCookie, latestJob.sourceUrl)
+            } else {
+                navigationHelper.fetchPermittedChapter(latestJob.sourceUrl, current, sessionCookie=webViewCookie, refererUrl=latestJob.sourceUrl)
+            }
             if (extracted == null) {
                 dao.updateJob(
                     latestJob.copy(
@@ -208,17 +209,20 @@ class NovelCollectionWorker(
 
     companion object {
         const val KEY_JOB_ID = "key_job_id"
+        const val KEY_CHAPTER_URLS = "key_chapter_urls"
         private const val CHANNEL_ID = "auto_novel_collector_channel"
         private const val NOTIFICATION_ID = 43223
 
         fun uniqueWorkName(jobId: String): String = "novel_collection_work_$jobId"
 
-        fun enqueueJob(context: Context, jobId: String): UUID {
+        fun enqueueJob(context: Context, jobId: String, chapterUrls: Array<String>? = null): UUID {
             val constraints = androidx.work.Constraints.Builder()
                 .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                 .build()
 
-            val data = androidx.work.workDataOf(KEY_JOB_ID to jobId)
+            val dataBuilder = androidx.work.Data.Builder().putString(KEY_JOB_ID, jobId)
+            if (!chapterUrls.isNullOrEmpty()) dataBuilder.putStringArray(KEY_CHAPTER_URLS, chapterUrls)
+            val data = dataBuilder.build()
             val request = androidx.work.OneTimeWorkRequestBuilder<NovelCollectionWorker>()
                 .setInputData(data)
                 .setConstraints(constraints)
