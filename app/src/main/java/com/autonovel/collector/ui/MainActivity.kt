@@ -155,6 +155,9 @@ class MainActivity : AppCompatActivity() {
                 .setMessage("क्या यह आपकी अपनी, Public Domain या स्पष्ट अनुमति प्राप्त सामग्री है?")
                 .setPositiveButton("हाँ, शुरू करें") { _, _ ->
                     binding.cbAuthorization.isChecked = true
+                    // Keep the source open in WebView so the user can complete normal
+                    // site verification if the background request is paused.
+                    binding.webView.loadUrl(url)
                     viewModel.startAllChapters("", url, 1, count, true)
                 }
                 .setNegativeButton("रद्द करें", null)
