@@ -211,19 +211,29 @@ class MainActivity : AppCompatActivity() {
                 ?: binding.etStartChapter.text?.toString()?.toIntOrNull()
                 ?: 1
 
-            // Reading sites often inject chapter paragraphs after the first page-load event.
-            // Retry extraction instead of saving an empty or visibly truncated page.
+            // Wait for delayed JavaScript-rendered chapter text and require it to stabilize.
+            var previousLength = -1
+            var stablePasses = 0
             fun extractAfterRender(attempt: Int) {
-                binding.tvStatusBanner.text = "पूरा Chapter पढ़ा जा रहा है... कोशिश $attempt/4"
+                binding.tvStatusBanner.text = "Chapter का असली टेक्स्ट लोड हो रहा है... $attempt/20"
                 binding.webView.evaluateJavascript(chapterExtractionScript()) { rawResult ->
                     val pageText = unescapeJsString(rawResult ?: "")
-                    if (pageText.length < 500 && attempt < 4) {
-                        binding.webView.postDelayed({ extractAfterRender(attempt + 1) }, 1200)
-                    } else if (pageText.length < 500) {
-                        binding.tvStatusBanner.text = "Chapter टेक्स्ट नहीं मिला (केवल ${pageText.length} अक्षर)। पेज अधूरा है या साइट ने कंटेंट नहीं दिखाया।"
-                        Toast.makeText(this, "पूरा Chapter नहीं मिला। पेज पूरी तरह खुलने दें; अधूरा Chapter सेव नहीं किया।", Toast.LENGTH_LONG).show()
+                    if (pageText.length >= 800 && pageText.length == previousLength) {
+                        stablePasses++
                     } else {
-                        binding.tvStatusBanner.text = "पूरा टेक्स्ट मिला: ${pageText.length} अक्षर। हिंदी अनुवाद और सेव शुरू..."
+                        stablePasses = 0
+                    }
+                    previousLength = pageText.length
+                    if ((pageText.length < 800 || stablePasses < 2) && attempt < 20) {
+                        binding.webView.postDelayed({ extractAfterRender(attempt + 1) }, 1500)
+                    } else if (pageText.length < 800) {
+                        binding.tvStatusBanner.text = "असली Chapter टेक्स्ट नहीं मिला। निकला टेक्स्ट केवल ${pageText.length} अक्षर है; इसे गलत तरीके से सेव नहीं किया।"
+                        Toast.makeText(this, "Chapter का पूरा टेक्स्ट साइट से नहीं मिला।", Toast.LENGTH_LONG).show()
+                    } else if (stablePasses < 2) {
+                        binding.tvStatusBanner.text = "Chapter टेक्स्ट अभी बदल रहा है। थोड़ी देर बाद फिर कोशिश करें।"
+                        Toast.makeText(this, "पेज अभी पूरा लोड नहीं हुआ।", Toast.LENGTH_LONG).show()
+                    } else {
+                        binding.tvStatusBanner.text = "स्थिर टेक्स्ट मिला: ${pageText.length} अक्षर। हिंदी अनुवाद शुरू..."
                         viewModel.extractAndSaveCurrentWebViewContent(currentCh, pageText)
                     }
                 }
