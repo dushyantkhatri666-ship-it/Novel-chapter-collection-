@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -107,7 +108,20 @@ class NovelCollectionWorker(
             )
             updateNotification(latestJob.novelTitle, current, latestJob.endChapter)
 
-            val extracted = navigationHelper.fetchPermittedChapter(latestJob.sourceUrl, current)
+            // Reuse only cookies already issued by the site to this app's WebView.
+            // If the user completes a site's normal verification in WebView and resumes,
+            // the refreshed session cookie is available to these ordinary HTTP requests.
+            val webViewCookie = try {
+                CookieManager.getInstance().getCookie(latestJob.sourceUrl)
+            } catch (_: Exception) {
+                null
+            }
+            val extracted = navigationHelper.fetchPermittedChapter(
+                latestJob.sourceUrl,
+                current,
+                sessionCookie = webViewCookie,
+                refererUrl = latestJob.sourceUrl
+            )
             if (extracted == null) {
                 dao.updateJob(
                     latestJob.copy(
