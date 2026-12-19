@@ -31,7 +31,7 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/btn_api_settings" />
+                android:text="@string/btn_api_settings" android:visibility="gone" />
         </LinearLayout>
 
         <TextView
@@ -39,14 +39,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textSize="12sp" />
+            android:textSize="12sp" android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGuidedUse"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="शुरू करें — मुझे रास्ता दिखाएँ" />
+            android:text="शुरू करें — मुझे रास्ता दिखाएँ" android:visibility="gone" />
 
         <TextView
             android:layout_width="match_parent"
@@ -59,6 +59,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:visibility="gone"
             android:hint="@string/hint_novel_title">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -94,7 +95,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="@string/btn_load_url" />
+                android:text="@string/btn_load_url" android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -108,6 +109,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
+                android:visibility="gone"
                 android:hint="@string/hint_start_chapter">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -139,7 +141,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/label_auth_confirm"
-            android:textSize="12sp" />
+            android:textSize="12sp" android:visibility="gone" />
 
         <!-- Primary Control Buttons -->
         <com.google.android.material.button.MaterialButton
@@ -147,7 +149,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/btn_start_all_chapters" />
+            android:text="कॉपी + हिंदी अनुवाद शुरू करें" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -163,7 +165,7 @@
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:enabled="false"
-                android:text="@string/btn_pause" />
+                android:text="@string/btn_pause" android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnResume"
@@ -173,7 +175,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:enabled="false"
-                android:text="@string/btn_resume" />
+                android:text="@string/btn_resume" android:visibility="gone" />
         </LinearLayout>
 
         <!-- Progress Card -->
@@ -231,7 +233,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="TOC से एक Chapter चुनें" />
+            android:text="TOC से एक Chapter चुनें" android:visibility="gone" />
 
         <!-- WebView + Manual Google Translate Fallback + TXT Export -->
         <LinearLayout
@@ -247,7 +249,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:text="@string/btn_extract_webview" />
+                android:text="@string/btn_extract_webview" android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnGoogleTranslateWeb"
@@ -256,7 +258,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:text="@string/btn_google_translate_web" />
+                android:text="@string/btn_google_translate_web" android:visibility="gone" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -265,12 +267,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:enabled="false"
-            android:text="@string/btn_export_txt" />
+            android:text="@string/btn_export_txt" android:visibility="gone" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:visibility="gone"
             android:text="वेबसाइट / Chapter यहाँ खुलेगा — इसके अंदर अलग से ऊपर-नीचे स्क्रॉल करें।"
             android:textStyle="bold"
             android:textSize="13sp" />
@@ -280,7 +283,7 @@
             android:layout_width="match_parent"
             android:layout_height="560dp"
             android:layout_marginTop="6dp"
-            android:overScrollMode="never" />
+            android:overScrollMode="never" android:visibility="gone" />
 
     </LinearLayout>
 </ScrollView>
