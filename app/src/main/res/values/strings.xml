@@ -13,9 +13,9 @@
     <string name="btn_export_txt">Export All to TXT / TXT फाइल सेव करें</string>
 
     <string name="hint_novel_title">Novel Title / नोवेल का नाम</string>
-    <string name="hint_novel_url">Novel URL / नोवेल का लिंक</string>
+    <string name="hint_novel_url">वेबसाइट का लिंक डालें</string>
     <string name="hint_start_chapter">Start Chapter / शुरू Chapter</string>
-    <string name="hint_end_chapter">End Chapter / अंतिम Chapter</string>
+    <string name="hint_end_chapter">कितने चैप्टर कॉपी करने हैं? (जैसे 50)</string>
     <string name="hint_api_key">Google Cloud Translation API Key</string>
 
     <string name="label_auth_confirm">मैं पुष्टि करता/करती हूँ कि यह सामग्री मेरी अपनी, Public Domain या स्पष्ट अनुमति प्राप्त है (Paywall/DRM bypass नहीं)।</string>
