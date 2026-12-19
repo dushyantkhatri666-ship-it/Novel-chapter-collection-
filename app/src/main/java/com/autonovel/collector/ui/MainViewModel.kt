@@ -89,7 +89,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sourceUrl: String,
         startChapter: Int,
         endChapter: Int,
-        authConfirmed: Boolean
+        authConfirmed: Boolean,
+        chapterUrls: Array<String>? = null
     ) {
         val cleanTitle = novelTitle.trim().ifBlank { "Untitled Novel" }
         val cleanUrl = sourceUrl.trim()
@@ -125,7 +126,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 lastMessage = "Chapter $resumeChapter से लगातार प्रोसेसिंग शुरू की जा रही है..."
             )
             dao.upsertJob(jobEntity)
-            NovelCollectionWorker.enqueueJob(getApplication(), jobId)
+            NovelCollectionWorker.enqueueJob(getApplication(), jobId, chapterUrls)
             _statusBanner.value = "Auto Collection शुरू हो गया (Chapter $resumeChapter से $safeEnd)। हिंदी अनुवाद ML Kit से होगा; पहली बार मॉडल डाउनलोड होगा।"
         }
     }
