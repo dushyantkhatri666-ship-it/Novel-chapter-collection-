@@ -267,7 +267,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:enabled="false"
-            android:text="@string/btn_export_txt" android:visibility="gone" />
+            android:text="सभी सेव चैप्टर एक TXT फाइल में सेव करें" />
 
         <TextView
             android:layout_width="match_parent"
