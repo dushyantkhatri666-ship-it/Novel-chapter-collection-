@@ -215,7 +215,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 is TranslationResult.Error -> { _statusBanner.value = "मूल Chapter सुरक्षित है, अनुवाद विफल: " + res.message; dao.updateJob(job.copy(lastMessage=_statusBanner.value)) }
                 is TranslationResult.NoApiKeyFallbackRequired -> { _statusBanner.value = "मूल Chapter सुरक्षित है; अनुवाद बाकी: " + res.message; dao.updateJob(job.copy(lastMessage=_statusBanner.value)) }
             }
-            }
         }
     }
 
