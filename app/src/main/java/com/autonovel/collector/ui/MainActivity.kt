@@ -146,8 +146,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnStartAll.setOnClickListener {
             val url = binding.etNovelUrl.text?.toString()?.trim().orEmpty()
             val count = binding.etEndChapter.text?.toString()?.toIntOrNull() ?: 0
-            if (!url.startsWith("https://") || count !in 1..500) {
-                Toast.makeText(this, "वेबसाइट का सही HTTPS लिंक और 1 से 500 तक चैप्टर संख्या डालें।", Toast.LENGTH_LONG).show()
+            if (!url.startsWith("https://") || count !in 1..50) {
+                Toast.makeText(this, "सही HTTPS TOC लिंक और 1 से 50 तक चैप्टर संख्या डालें।", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             AlertDialog.Builder(this)
@@ -155,10 +155,29 @@ class MainActivity : AppCompatActivity() {
                 .setMessage("क्या यह आपकी अपनी, Public Domain या स्पष्ट अनुमति प्राप्त सामग्री है?")
                 .setPositiveButton("हाँ, शुरू करें") { _, _ ->
                     binding.cbAuthorization.isChecked = true
-                    // Keep the source open in WebView so the user can complete normal
-                    // site verification if the background request is paused.
+                    binding.tvStatusBanner.text = "TOC पेज खुल रहा है; वास्तविक Chapter लिंक पढ़े जा रहे हैं..."
                     binding.webView.loadUrl(url)
-                    viewModel.startAllChapters("", url, 1, count, true)
+                    binding.webView.postDelayed({
+                        if (isFinishing || isDestroyed) return@postDelayed
+                        binding.webView.evaluateJavascript(chapterLinksExtractionScript()) { raw ->
+                            try {
+                                val links = org.json.JSONArray(unescapeJsString(raw ?: ""))
+                                if (links.length() < count) {
+                                    binding.tvStatusBanner.text = "TOC में $count चैप्टर लिंक नहीं मिले; केवल ${links.length()} मिले। कोई अनुमानित लिंक नहीं चलाया गया।"
+                                    Toast.makeText(this, "पहले TOC में सभी Chapter लिंक लोड होने दें, फिर दोबारा Start करें।", Toast.LENGTH_LONG).show()
+                                    return@evaluateJavascript
+                                }
+                                val urls = Array(count) { i -> links.getJSONObject(i).optString("url") }
+                                if (urls.any { !it.startsWith("https://") }) {
+                                    binding.tvStatusBanner.text = "TOC में सुरक्षित HTTPS Chapter लिंक नहीं मिले।"
+                                    return@evaluateJavascript
+                                }
+                                viewModel.startAllChapters("", url, 1, count, true, urls)
+                            } catch (_: Exception) {
+                                binding.tvStatusBanner.text = "TOC पढ़ा नहीं जा सका। पेज पूरा लोड करके फिर कोशिश करें।"
+                            }
+                        }
+                    }, 6000)
                 }
                 .setNegativeButton("रद्द करें", null)
                 .show()
