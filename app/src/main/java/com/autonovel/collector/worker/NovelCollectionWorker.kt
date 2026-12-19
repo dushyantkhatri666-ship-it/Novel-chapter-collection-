@@ -116,7 +116,13 @@ class NovelCollectionWorker(
             } catch (_: Exception) {
                 null
             }
-            val tocUrls = inputData.getStringArray(KEY_CHAPTER_URLS)
+            val savedTocJson = applicationContext.getSharedPreferences("toc_links", Context.MODE_PRIVATE).getString(jobId, null)
+            val tocUrls = savedTocJson?.let { raw ->
+                runCatching {
+                    val array = org.json.JSONArray(raw)
+                    Array(array.length()) { index -> array.getString(index) }
+                }.getOrNull()
+            }
             val tocUrl = tocUrls?.getOrNull(current - latestJob.startChapter)
             val extracted = if (!tocUrl.isNullOrBlank()) {
                 navigationHelper.fetchPermittedChapterUrl(tocUrl, current, webViewCookie, latestJob.sourceUrl)
@@ -209,7 +215,6 @@ class NovelCollectionWorker(
 
     companion object {
         const val KEY_JOB_ID = "key_job_id"
-        const val KEY_CHAPTER_URLS = "key_chapter_urls"
         private const val CHANNEL_ID = "auto_novel_collector_channel"
         private const val NOTIFICATION_ID = 43223
 
@@ -220,9 +225,13 @@ class NovelCollectionWorker(
                 .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                 .build()
 
-            val dataBuilder = androidx.work.Data.Builder().putString(KEY_JOB_ID, jobId)
-            if (!chapterUrls.isNullOrEmpty()) dataBuilder.putStringArray(KEY_CHAPTER_URLS, chapterUrls)
-            val data = dataBuilder.build()
+            // Store the potentially large TOC URL list outside WorkManager Data (10 KB limit).
+            if (!chapterUrls.isNullOrEmpty()) {
+                val json = org.json.JSONArray().apply { chapterUrls.forEach { put(it) } }.toString()
+                context.getSharedPreferences("toc_links", Context.MODE_PRIVATE)
+                    .edit().putString(jobId, json).apply()
+            }
+            val data = androidx.work.Data.Builder().putString(KEY_JOB_ID, jobId).build()
             val request = androidx.work.OneTimeWorkRequestBuilder<NovelCollectionWorker>()
                 .setInputData(data)
                 .setConstraints(constraints)
