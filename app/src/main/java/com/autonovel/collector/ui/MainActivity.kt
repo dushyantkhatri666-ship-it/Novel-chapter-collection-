@@ -155,29 +155,42 @@ class MainActivity : AppCompatActivity() {
                 .setMessage("क्या यह आपकी अपनी, Public Domain या स्पष्ट अनुमति प्राप्त सामग्री है?")
                 .setPositiveButton("हाँ, शुरू करें") { _, _ ->
                     binding.cbAuthorization.isChecked = true
-                    binding.tvStatusBanner.text = "TOC पेज खुल रहा है; वास्तविक Chapter लिंक पढ़े जा रहे हैं..."
+                    binding.tvStatusBanner.text = "TOC पेज खुल रहा है; वास्तविक Chapter लिंक खोजे जा रहे हैं..."
                     binding.webView.loadUrl(url)
-                    binding.webView.postDelayed({
-                        if (isFinishing || isDestroyed) return@postDelayed
+
+                    // TOC pages often render links late or load more rows while scrolling.
+                    // Poll the rendered DOM instead of assuming the page is ready after 6 seconds.
+                    fun readTocLinks(attempt: Int) {
+                        if (isFinishing || isDestroyed) return
+                        binding.tvStatusBanner.text = "TOC के Chapter लिंक लोड हो रहे हैं... $attempt/30"
                         binding.webView.evaluateJavascript(chapterLinksExtractionScript()) { raw ->
                             try {
                                 val links = org.json.JSONArray(unescapeJsString(raw ?: ""))
-                                if (links.length() < count) {
-                                    binding.tvStatusBanner.text = "TOC में $count चैप्टर लिंक नहीं मिले; केवल ${links.length()} मिले। कोई अनुमानित लिंक नहीं चलाया गया।"
-                                    Toast.makeText(this, "पहले TOC में सभी Chapter लिंक लोड होने दें, फिर दोबारा Start करें।", Toast.LENGTH_LONG).show()
-                                    return@evaluateJavascript
+                                if (links.length() >= count) {
+                                    val urls = Array(count) { i -> links.getJSONObject(i).optString("url") }
+                                    if (urls.any { !it.startsWith("https://") }) {
+                                        binding.tvStatusBanner.text = "TOC में सुरक्षित HTTPS Chapter लिंक नहीं मिले।"
+                                        return@evaluateJavascript
+                                    }
+                                    viewModel.startAllChapters("", url, 1, count, true, urls)
+                                } else if (attempt < 30) {
+                                    binding.tvStatusBanner.text = "अभी ${links.length()} / $count लिंक मिले; बाकी TOC लोड हो रहा है..."
+                                    binding.webView.evaluateJavascript("window.scrollTo(0, document.body.scrollHeight); true", null)
+                                    binding.webView.postDelayed({ readTocLinks(attempt + 1) }, 2000)
+                                } else {
+                                    binding.tvStatusBanner.text = "TOC में $count चैप्टर लिंक नहीं मिले; केवल ${links.length()} मिले। कोई अनुमानित लिंक सेव नहीं किया।"
+                                    Toast.makeText(this, "TOC के सभी Chapter लिंक उपलब्ध नहीं हुए। पेज पूरा लोड होने दें और फिर कोशिश करें।", Toast.LENGTH_LONG).show()
                                 }
-                                val urls = Array(count) { i -> links.getJSONObject(i).optString("url") }
-                                if (urls.any { !it.startsWith("https://") }) {
-                                    binding.tvStatusBanner.text = "TOC में सुरक्षित HTTPS Chapter लिंक नहीं मिले।"
-                                    return@evaluateJavascript
-                                }
-                                viewModel.startAllChapters("", url, 1, count, true, urls)
                             } catch (_: Exception) {
-                                binding.tvStatusBanner.text = "TOC पढ़ा नहीं जा सका। पेज पूरा लोड करके फिर कोशिश करें।"
+                                if (attempt < 30) {
+                                    binding.webView.postDelayed({ readTocLinks(attempt + 1) }, 2000)
+                                } else {
+                                    binding.tvStatusBanner.text = "TOC पढ़ा नहीं जा सका। पेज पूरा लोड नहीं हुआ या साइट ने लिंक नहीं दिए।"
+                                }
                             }
                         }
-                    }, 6000)
+                    }
+                    binding.webView.postDelayed({ readTocLinks(1) }, 1200)
                 }
                 .setNegativeButton("रद्द करें", null)
                 .show()
