@@ -50,7 +50,9 @@ class ChapterNavigationHelper(
     fun fetchPermittedChapter(
         baseNovelUrl: String,
         chapterNumber: Int,
-        providedHtmlOrJson: String? = null
+        providedHtmlOrJson: String? = null,
+        sessionCookie: String? = null,
+        refererUrl: String? = null
     ): ExtractedChapter? {
         if (!providedHtmlOrJson.isNullOrBlank()) {
             return parseChapterPayload(providedHtmlOrJson, chapterNumber)
@@ -58,10 +60,13 @@ class ChapterNavigationHelper(
 
         for (url in buildCandidateChapterUrls(baseNovelUrl, chapterNumber)) {
             try {
-                val request = Request.Builder()
+                val requestBuilder = Request.Builder()
                     .url(url)
-                    .header("Accept", "application/json, text/html;q=0.9")
-                    .build()
+                    .header("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+                if (!sessionCookie.isNullOrBlank()) requestBuilder.header("Cookie", sessionCookie)
+                if (!refererUrl.isNullOrBlank()) requestBuilder.header("Referer", refererUrl)
+                val request = requestBuilder.build()
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@use
                     val body = response.body?.string().orEmpty()
