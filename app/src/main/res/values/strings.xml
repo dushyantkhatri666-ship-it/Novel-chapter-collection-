@@ -31,4 +31,5 @@
     <string name="action_save">Save / सेव करें</string>
     <string name="action_cancel">Cancel / रद्द करें</string>
     <string name="action_google_translate_web">Open Google Translate Web</string>
+    <string name="chrome_accessibility_description">Chrome के अनुवादित पेज का टेक्स्ट परीक्षण के लिए कॉपी करें।</string>
 </resources>
