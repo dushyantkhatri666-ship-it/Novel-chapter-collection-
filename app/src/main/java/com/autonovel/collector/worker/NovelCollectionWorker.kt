@@ -134,7 +134,7 @@ class NovelCollectionWorker(
                     latestJob.copy(
                         currentChapter = current,
                         status = JobStatus.PAUSED,
-                        lastMessage = "Chapter $current पर साइट ने सत्यापन/सत्र माँगा या पेज उपलब्ध नहीं हुआ। WebView में इसी साइट पर सामान्य सत्यापन पूरा करें, फिर Resume दबाएँ। प्रगति Chapter $current पर सुरक्षित है।"
+                        lastMessage = "Chapter $current ऐप से लोड नहीं हो पाया। इसका अर्थ CAPTCHA/Verification होना जरूरी नहीं है। Chapter URL, पेज का लोड होना, नेटवर्क या साइट का JavaScript-आधारित पेज कारण हो सकता है। Chrome में पेज खुल रहा हो तो भी ऐप का HTTP fetch अलग होता है। प्रगति Chapter $current पर सुरक्षित है; URL/लोडिंग समस्या जाँचें।"
                     )
                 )
                 return Result.success()
